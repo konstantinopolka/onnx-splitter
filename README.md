@@ -10,7 +10,7 @@ The neural network runs on the NPU using a compiled HEF model, while postprocess
 onnx-split/
 ├── configs/     # Reusable configuration templates
 ├── models/      # Model-specific configurations and ONNX artifacts
-├── scripts/     # ONNX extraction scripts
+├── scripts/     # Extraction and validation scripts
 └── .venv/       # Python virtual environment
 ```
 
@@ -24,10 +24,35 @@ pip install -r requirements.txt
 
 ## Usage
 
-1. Create a model-specific directory under `models/`.
-2. Add the exported ONNX model and adapt the JSON configuration.
-3. Verify the HEF output names and corresponding ONNX tensor names and shapes.
-4. Run the extraction:
+### 1. Prepare the model and configuration
+
+Create a model directory and add the exported ONNX model.
+
+```bash
+mkdir -p models/yolo26s-stock
+
+sed 's/yolo26n\//yolo26s\//g' configs/config_onnx_yolo26n.json \
+    > models/yolo26s-stock/config.json
+```
+
+Adapt the configuration, including file paths, tensor mappings and class dimensions.
+
+### 2. Verify tensor mappings
+
+Inspect the HEF outputs and compare them with the configuration:
+
+```bash
+hailortcli parse-hef "{$HEF_PATH}"
+```
+
+Validate the corresponding ONNX tensor names and shapes:
+
+```bash
+python scripts/validate_tensor_mapping.py \
+    --config models/yolo26s-stock/config.json
+```
+
+### 3. Extract the subgraphs
 
 ```bash
 python scripts/extract_postprocessing.py \
@@ -42,6 +67,8 @@ Each model directory contains:
 - `<model>.onnx`: Original complete ONNX model.
 - `<model>_neural.onnx`: Neural network subgraph.
 - `<model>_postprocessing.onnx`: Postprocessing subgraph.
+
+ONNX files are excluded from version control.
 
 ## Acknowledgements
 
